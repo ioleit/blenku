@@ -1,0 +1,39 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_quest_row.html" import quest_row %}
+{% block main %}
+<header class="q-head">
+  <div>
+    <span class="kicker muted">{{ today.strftime("%A · %d %b") }}</span>
+    <h1 class="display">Quest log</h1>
+  </div>
+  <a class="icon-btn" href="/quests/new" aria-label="New quest">{{ icon("plus", 20) }}</a>
+</header>
+
+{% for key, label, items in [("story", "Story", log.story), ("side", "Side quests", log.side)] %}
+<section class="q-section" aria-labelledby="h-{{ key }}">
+  <h2 class="section-title" id="h-{{ key }}">{{ label }}</h2>
+  {% if items %}
+  <ul class="quests">{% for q in items %}{{ quest_row(q, log.tracked) }}{% endfor %}</ul>
+  {% else %}
+  <p class="empty"><a href="/quests/new?arc={{ key }}">Start a {{ "story quest" if key == "story" else "side quest" }}</a></p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if log.completed %}
+<details class="q-section completed">
+  <summary class="section-title">Completed <span class="count">{{ log.completed|length }}</span></summary>
+  <ul class="quests">{% for q in log.completed[:30] %}{{ quest_row(q) }}{% endfor %}</ul>
+</details>
+{% endif %}
+
+<footer class="q-foot">
+  <div class="player">
+    <span class="lvl">Lvl {{ log.player.level }}</span>
+    <span class="bar" role="progressbar" aria-label="Progress to level {{ log.player.level + 1 }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (log.player.progress * 100)|round|int }}"><span style="width: {{ (log.player.progress * 100)|round|int }}%"></span></span>
+    <span class="muted">{{ log.player.this_week }} quest{{ "" if log.player.this_week == 1 else "s" }} this week</span>
+  </div>
+  <nav class="foot-links"><a class="plain" href="/account">Account</a><a class="plain" href="/tasks">Task list</a></nav>
+</footer>
+{% endblock %}

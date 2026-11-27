@@ -1,0 +1,15 @@
+{% from "_icons.html" import badge %}
+{% macro quest_row(q, tracked=none) -%}
+{% set t = q.task %}
+<li>
+  <a class="quest{% if tracked and tracked.task.id == t.id %} is-tracked{% endif %}{% if q.icon == 'lock' %} is-locked{% endif %}{% if not t.is_open %} is-closed{% endif %}" href="/quests/{{ t.id }}">
+    {{ badge(q.icon, "hollow" if q.icon in ("lock", "done") else "") }}
+    <span class="quest-text">
+      <span class="quest-title">{{ t.title }}</span>
+      {% if q.line %}<span class="quest-line">{{ q.line }}</span>{% endif %}
+    </span>
+    {% if tracked and tracked.task.id == t.id %}<span class="tag">Tracked</span>
+    {% elif q.new %}<span class="new" title="Newly unlocked"><span class="sr">New</span></span>{% endif %}
+  </a>
+</li>
+{%- endmacro %}

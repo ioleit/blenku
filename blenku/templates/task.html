@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, task_options %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block main %}
+<section class="card">
+  {% if ancestors %}<p class="crumbs">{% for a in ancestors %}<a href="/tasks/{{ a }}">{{ g.tasks[a].title }}</a> › {% endfor %}</p>{% endif %}
+  <h1 class="task-title">{{ t.title }}</h1>
+  <p class="state-line"><span class="badge b-{{ t.state }}">{{ t.state }}</span>
+    {% if t.ready %}<span class="muted">ready to work on</span>{% endif %}
+    {% if t.is_umbrella %}<span class="muted">{{ t.children|length - t.open_children }} of {{ t.children|length }} subtasks closed</span>{% endif %}
+  </p>
+  <form method="post" action="/tasks/{{ t.id }}/status" class="segmented" aria-label="Status">
+    <input type="hidden" name="next" value="{{ here }}">
+    {% for s in statuses %}<button name="status" value="{{ s }}" {% if s == t.status %}aria-pressed="true" class="on"{% else %}aria-pressed="false"{% endif %}>{{ s }}</button>{% endfor %}
+  </form>
+  {% for b in current %}
+  <form method="post" action="/time-blocks/{{ b.id }}/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="task_id" value="{{ t.id }}">
+    <button class="grow">Add to {{ block_label(b) }}</button>
+  </form>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <form method="post" action="/tasks/{{ t.id }}" class="stack">
+    <input type="hidden" name="next" value="{{ here }}">
+    <label>Title <input name="title" value="{{ t.title }}" required></label>
+    <label>Notes <textarea name="notes" rows="4">{{ t.notes }}</textarea></label>
+    <button class="primary">Save</button>
+  </form>
+</section>
+
+<div class="columns">
+<div class="col">
+<section class="card" aria-label="Subtasks">
+  <h2>Subtasks</h2>
+  <ul class="tasks">{% for c in t.children %}{{ task_row(g.tasks[c], here) }}{% else %}<li class="empty">None.</li>{% endfor %}</ul>
+  <form method="post" action="/tasks/{{ t.id }}/subtasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input name="title" placeholder="Add a subtask" aria-label="Add a subtask" autocomplete="off">
+    <button>Add</button>
+  </form>
+  <p class="wide-only"><a href="/tasks/bulk?parent={{ t.id }}">Add many subtasks</a></p>
+</section>
+
+<section class="card" aria-label="Parent">
+  <h2>Part of</h2>
+  <form method="post" action="/tasks/{{ t.id }}/parent" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <select name="parent_id" aria-label="Parent task"><option value="">(nothing — top level)</option>{{ task_options(parent_options, t.parent_id) }}</select>
+    <button>Set</button>
+  </form>
+</section>
+</div>
+<div class="col">
+<section class="card" aria-label="Blocked by">
+  <h2>Waiting on</h2>
+  <ul class="tasks">
+    {% for o in t.blocked_by %}{% call task_row(g.tasks[o], here) %}<form method="post" action="/tasks/{{ t.id }}/relations"><input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="role" value="blocked"><input type="hidden" name="other_id" value="{{ o }}"><input type="hidden" name="op" value="remove"><button class="tool" aria-label="Stop waiting on “{{ g.tasks[o].title }}”" title="Remove">✕</button></form>{% endcall %}
+    {% else %}<li class="empty">Nothing.</li>{% endfor %}
+  </ul>
+  {% for a in ancestors %}{% for o in g.tasks[a].open_blockers %}<p class="muted">Also waits on <a href="/tasks/{{ o }}">{{ g.tasks[o].title }}</a> through <a href="/tasks/{{ a }}">{{ g.tasks[a].title }}</a></p>{% endfor %}{% endfor %}
+  {% if rel_options %}
+  <form method="post" action="/tasks/{{ t.id }}/relations" class="inline">
+    <input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="role" value="blocked">
+    <select name="other_id" aria-label="Task this one waits on">{{ task_options(rel_options) }}</select>
+    <button>Wait on</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card" aria-label="Blocks">
+  <h2>Holding up</h2>
+  <ul class="tasks">
+    {% for o in t.blocks %}{% call task_row(g.tasks[o], here) %}<form method="post" action="/tasks/{{ t.id }}/relations"><input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="role" value="blocker"><input type="hidden" name="other_id" value="{{ o }}"><input type="hidden" name="op" value="remove"><button class="tool" aria-label="Stop holding up “{{ g.tasks[o].title }}”" title="Remove">✕</button></form>{% endcall %}
+    {% else %}<li class="empty">Nothing.</li>{% endfor %}
+  </ul>
+  {% if rel_options %}
+  <form method="post" action="/tasks/{{ t.id }}/relations" class="inline">
+    <input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="role" value="blocker">
+    <select name="other_id" aria-label="Task this one holds up">{{ task_options(rel_options) }}</select>
+    <button>Holds up</button>
+  </form>
+  {% endif %}
+</section>
+</div>
+</div>
+
+<section class="card" aria-label="Time blocks">
+  <h2>Time blocks</h2>
+  <ul class="plain">{% for b in blocks %}<li><a href="/time-blocks/{{ b.id }}">{{ block_label(b) }}</a></li>{% else %}<li class="empty">Not in any time block.</li>{% endfor %}</ul>
+</section>
+
+<details class="card">
+  <summary>History and more</summary>
+  <ul class="history">
+    {% for e in history %}<li><span class="muted">{{ fmt(e.at) }}</span>
+      {% if e.kind == 'status' %}{{ e.old }} → {{ e.new }}
+      {% elif e.kind == 'created' %}created
+      {% elif e.kind == 'edited' %}edited {{ e.fields|join(', ') }}
+      {% elif e.kind == 'parent' %}moved {% if e.new %}under <a href="/tasks/{{ e.new }}">{{ g.tasks[e.new].title if e.new in g.tasks else '#' ~ e.new }}</a>{% else %}to top level{% endif %}
+      {% elif e.kind == 'blocker+' %}now waits on {{ g.tasks[e.task].title if e.task in g.tasks else '#' ~ e.task }}
+      {% elif e.kind == 'blocker-' %}no longer waits on {{ g.tasks[e.task].title if e.task in g.tasks else '#' ~ e.task }}
+      {% else %}{{ e.kind }}{% endif %}</li>{% endfor %}
+  </ul>
+  <p class="muted">Task #{{ t.id }} · created {{ fmt(t.created_at) }}{% if t.extra %} · extra: <code>{{ t.extra|tojson }}</code>{% endif %}</p>
+  <form method="post" action="/tasks/{{ t.id }}/delete" onsubmit="return confirm('Delete this task and its history? Setting it to dropped keeps the history.')">
+    <button class="danger">Delete task</button>
+  </form>
+</details>
+{% endblock %}

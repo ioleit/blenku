@@ -1,0 +1,43 @@
+{% extends "quest_base.html" %}
+{% from "_legal.html" import who, mail %}
+{% block title %}Privacy policy{% endblock %}
+{% block main %}
+<article class="prose">
+<p><a href="/">Blenku</a></p>
+<h1 class="display big">Privacy policy</h1>
+<p class="fine">Last updated 27 November 2026</p>
+
+<h2>Who is responsible</h2>
+<p>Blenku is run by {{ who() }}. Questions about your data: {{ mail() }}.</p>
+
+<h2>What we collect</h2>
+<ul>
+  <li><strong>Your account basics</strong> when you sign in: an account id from our sign-in service, your email address and your name. If you sign in with Google, we don’t receive your Google password or anything else from your Google account.</li>
+  <li><strong>What you put in</strong>: quests, objectives, notes, updates and their times.</li>
+  <li><strong>Technical logs</strong>: our hosting provider records requests (time, path, IP address, browser) to run and protect the service.</li>
+</ul>
+
+<h2>How we use it</h2>
+<p>Only to provide Blenku to you: to sign you in, store your quest log and show it to you. We don’t sell your data, show ads, or use your content to train AI models. We don’t look at your content except when you ask us to help with a problem, or when the law requires it.</p>
+
+<h2>Claude and other connected apps</h2>
+<p>If you connect Blenku to Claude (or another app) through its connector, that app can read and change your quest log on your behalf, within what you allow when connecting. Blenku only receives what the app sends to carry out your request; it does not receive your conversations. What the connected app does with the data is covered by its own privacy policy, for Claude <a href="https://www.anthropic.com/legal/privacy">Anthropic’s</a>. You can disconnect at any time in that app.</p>
+
+<h2>Who else processes it</h2>
+<ul>
+  <li><strong>Railway</strong> (hosting): stores the database and runs the service.</li>
+  <li><strong>WorkOS</strong> (sign-in): runs the sign-in page and, if you choose it, the sign-in with Google. It stores your email address and name to do so.</li>
+  <li><strong>Google</strong>: if you sign in with Google.</li>
+</ul>
+<p>Nobody else gets your data, unless the law requires it.</p>
+
+<h2>How long we keep it</h2>
+<p>As long as you have an account. When you delete your account (Account › Delete account), your account and all its content are deleted from the database right away; backup copies are overwritten within 14 days. Technical logs are kept by the hosting provider for a limited time.</p>
+
+<h2>Your rights</h2>
+<p>You can see, change and delete your data in the app at any time, and export it through the <a href="/docs">API</a>. You can also ask us for a copy, a correction or deletion, or object to processing, at {{ mail() }}. If you are in the EU, you have the right to complain to a data protection authority.</p>
+
+<h2>Cookies</h2>
+<p>One cookie keeps you signed in. No tracking or advertising cookies.</p>
+</article>
+{% endblock %}

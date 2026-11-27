@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>{% block title %}Blenku{% endblock %} · Blenku</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+</head>
+<body>
+{% set p = request.url.path %}
+<nav class="nav" aria-label="Main">
+  <a href="/">Quests</a>
+  <a href="/now" {% if p == '/now' %}aria-current="page"{% endif %}>Now</a>
+  <a href="/tasks" {% if p.startswith('/tasks') and p != '/tasks/bulk' %}aria-current="page"{% endif %}>Tasks</a>
+  <a href="/time-blocks" {% if p.startswith('/time-blocks') %}aria-current="page"{% endif %}>Time blocks</a>
+  <a href="/tasks/bulk" class="wide-only" {% if p == '/tasks/bulk' %}aria-current="page"{% endif %}>Add many</a>
+</nav>
+{% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

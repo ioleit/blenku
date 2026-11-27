@@ -1,0 +1,31 @@
+{# One task as a list row: quick status buttons, title link, badges, optional tools via call. #}
+{% macro task_row(t, next, depth=0, dim=false) -%}
+<li class="row state-{{ t.state }}{% if dim %} dim{% endif %}" id="t{{ t.id }}" data-task="{{ t.id }}" style="--depth: {{ depth }}">
+  <form method="post" action="/tasks/{{ t.id }}/status" class="quick">
+    <input type="hidden" name="next" value="{{ next }}#t{{ t.id }}">
+    {% if t.status == 'doing' %}
+    <button class="st doing on" name="status" value="todo" aria-label="Stop “{{ t.title }}”" title="Doing — tap to stop">▶</button>
+    {% elif t.is_open %}
+    <button class="st doing" name="status" value="doing" aria-label="Start “{{ t.title }}”" title="Start">▶</button>
+    {% else %}
+    <span class="st spacer" aria-hidden="true"></span>
+    {% endif %}
+    {% if t.is_open %}
+    <button class="st done" name="status" value="done" aria-label="Done “{{ t.title }}”" title="Mark done">✓</button>
+    {% else %}
+    <button class="st done on" name="status" value="todo" aria-label="Reopen “{{ t.title }}”" title="{{ t.status|capitalize }} — tap to reopen">{{ '✓' if t.status == 'done' else '✕' }}</button>
+    {% endif %}
+  </form>
+  <a class="title" href="/tasks/{{ t.id }}">{{ t.title }}</a>
+  <span class="badges">
+    {%- if t.is_open and t.blocked %}<span class="badge b-blocked">blocked</span>{% endif -%}
+    {%- if t.is_umbrella %}<span class="badge b-umbrella" title="subtasks closed / total">{{ t.children|length - t.open_children }}/{{ t.children|length }}</span>{% endif -%}
+    {%- if t.status == 'dropped' %}<span class="badge">dropped</span>{% endif -%}
+  </span>
+  {%- if caller is defined %}<span class="tools">{{ caller() }}</span>{% endif %}
+</li>
+{%- endmacro %}
+
+{% macro task_options(tasks, selected=none) -%}
+{% for t in tasks %}<option value="{{ t.id }}"{% if t.id == selected %} selected{% endif %}>{{ t.title }}{% if t.is_open and not t.ready %} ({{ t.state }}){% endif %}</option>{% endfor %}
+{%- endmacro %}

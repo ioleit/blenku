@@ -1,0 +1,6 @@
+{% macro who() -%}
+{% if operator %}{{ operator }}{% else %}<mark>[operator: set BLENKU_OPERATOR]</mark>{% endif %}
+{%- endmacro %}
+{% macro mail() -%}
+{% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}<mark>[contact: set BLENKU_CONTACT]</mark>{% endif %}
+{%- endmacro %}

@@ -1,0 +1,17 @@
+{% extends "quest_base.html" %}
+{% block title %}Connect {{ client.client_name or "an app" }}{% endblock %}
+{% block main %}
+<div class="landing">
+  <div class="landing-head">
+    <span class="kicker accent">Blenku</span>
+    <h1 class="display big">Connect {{ client.client_name or "this app" }}?</h1>
+    <p class="lede"><strong>{{ client.client_name or "An app" }}</strong> wants full access to your quest log: it can read, create, change and delete your quests, objectives and updates.</p>
+    <p class="fine">Signed in as {{ user.email or user.name }}. You’ll be sent back to {{ redirect_host }}. You can disconnect it any time under Account.</p>
+  </div>
+  <form class="stack" method="post" action="/oauth/consent">
+    <input type="hidden" name="request" value="{{ rid }}">
+    <button class="btn primary" name="answer" value="allow">Allow</button>
+    <button class="btn ghost" name="answer" value="deny">Cancel</button>
+  </form>
+</div>
+{% endblock %}

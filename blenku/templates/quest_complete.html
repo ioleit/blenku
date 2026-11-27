@@ -1,0 +1,32 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Quest complete{% endblock %}
+{% block main %}
+{% set t = c.quest.task %}
+<div class="complete">
+  <div class="complete-head">
+    <h1 class="display huge">Quest<br>complete</h1>
+    <span class="display sub">{{ t.title }}</span>
+  </div>
+  <dl class="stats">
+    <div><dt>Took</dt><dd>{{ c.took }}</dd></div>
+    {% if c.quest.objectives %}<div><dt>Objectives</dt><dd>{{ c.quest.objectives_done }} / {{ c.quest.objectives|length }}</dd></div>{% endif %}
+    <div><dt>Updates logged</dt><dd>{{ c.updates }}</dd></div>
+  </dl>
+  {% for u in c.unlocked %}
+  <a class="unlocked" href="/quests/{{ u.id }}">
+    {{ icon("unlock", 22) }}
+    <span><span class="label">Unlocked</span><span class="text">{{ u.title }}</span></span>
+  </a>
+  {% endfor %}
+  <div class="player wide">
+    <span class="bar" role="progressbar" aria-label="Progress to level {{ player.level + 1 }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (player.progress * 100)|round|int }}"><span style="width: {{ (player.progress * 100)|round|int }}%"></span></span>
+    <span class="muted">Level {{ player.level }} · {{ player.this_week }} quest{{ "" if player.this_week == 1 else "s" }} this week</span>
+  </div>
+  <a class="btn primary" href="/">Continue</a>
+  <form method="post" action="/tasks/{{ t.id }}/status">
+    <input type="hidden" name="next" value="/quests/{{ t.id }}">
+    <button class="btn ghost" name="status" value="todo">Undo, not done yet</button>
+  </form>
+</div>
+{% endblock %}

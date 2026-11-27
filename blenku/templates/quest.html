@@ -1,0 +1,184 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon, badge %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block main %}
+{% set here = "/quests/" ~ t.id %}
+{% set cur = q.current_objective %}
+<header class="q-head detail">
+  <div class="head-row">
+    <a class="back" href="/">{{ icon("back", 18) }} Quest log</a>
+    {% if t.is_open %}
+    <form method="post" action="/quests/{{ t.id }}/track">
+      <input type="hidden" name="next" value="{{ here }}">
+      {% if t.tracked_at %}
+      <button class="chip on" name="op" value="untrack" aria-pressed="true">{{ icon("track", 16) }} Tracked</button>
+      {% else %}
+      <button class="chip" name="op" value="track" aria-pressed="false">{{ icon("track", 16) }} Track</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+  <span class="kicker accent">{{ "Story" if t.arc == "story" else "Side quest" }}{% if not t.is_open %} · {{ "Complete" if t.status == "done" else "Dropped" }}{% endif %}</span>
+  <h1 class="display big">{{ t.title }}</h1>
+  {% if t.notes %}<p class="notes">{{ t.notes }}</p>{% endif %}
+
+  {% if t.is_open and q.icon == "lock" %}
+  <div class="move-card locked">
+    {{ badge("lock", "hollow") }}
+    <span><span class="label">Locked</span><span class="text">{{ q.line[9:] if q.line.startswith("Locked · ") else q.line }}</span></span>
+  </div>
+  {% elif t.is_open and q.last_update %}
+  <a class="move-card" href="/quests/{{ t.id }}/update">
+    {{ badge(q.last_update.move) }}
+    <span><span class="label">Next move · {{ q.last_update.move_label }}</span><span class="text">{{ q.last_update.text }}</span></span>
+  </a>
+  {% elif t.is_open %}
+  <a class="move-card empty" href="/quests/{{ t.id }}/update">
+    {{ badge("quest") }}
+    <span><span class="label">Next move</span><span class="text">What’s the next step? Log it.</span></span>
+  </a>
+  {% endif %}
+</header>
+
+<section class="q-section">
+  <h2 class="section-title small">Objectives{% if q.objectives %} <span class="count">{{ q.objectives_done }}/{{ q.objectives|length }}</span>{% endif %}</h2>
+  {% if q.objectives %}
+  <ul class="objectives">
+    {% for o in q.objectives %}
+    <li class="{% if o.status == 'done' %}is-done{% elif o.status == 'dropped' %}is-dropped{% elif cur and o.id == cur.id %}is-current{% endif %}">
+      <form method="post" action="/tasks/{{ o.id }}/status">
+        <input type="hidden" name="next" value="{{ here }}">
+        {% if o.is_open %}
+        <button class="obj-btn" name="status" value="done" aria-label="Mark “{{ o.title }}” done"><span class="diamond"></span></button>
+        {% else %}
+        <button class="obj-btn" name="status" value="todo" aria-label="Reopen “{{ o.title }}”">{{ icon("done" if o.status == "done" else "close", 20) }}</button>
+        {% endif %}
+      </form>
+      <span class="obj-title">{{ o.title }}{% if o.is_open and o.blocked %} <span class="muted">· locked</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if t.is_open %}
+  <form class="inline-add" method="post" action="/tasks/{{ t.id }}/subtasks">
+    <input type="hidden" name="next" value="{{ here }}">
+    <label class="sr" for="new-obj">New objective</label>
+    <input id="new-obj" name="title" placeholder="Add an objective" autocomplete="off" required>
+    <button class="icon-btn" aria-label="Add objective">{{ icon("plus", 18) }}</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if requires or inherited or t.is_open %}
+<section class="q-section">
+  <h2 class="section-title small">Requires</h2>
+  {% if requires or inherited %}
+  <ul class="links">
+    {% for r in requires %}
+    <li>
+      <a class="link-card{% if not r.is_open %} met{% endif %}" href="/quests/{{ r.id }}">{{ icon("done" if not r.is_open else "lock", 16) }} <span>{{ r.title }}</span></a>
+      {% if t.is_open %}
+      <form method="post" action="/tasks/{{ t.id }}/relations">
+        <input type="hidden" name="next" value="{{ here }}">
+        <input type="hidden" name="role" value="blocked"><input type="hidden" name="other_id" value="{{ r.id }}">
+        <button class="icon-btn quiet" name="op" value="remove" aria-label="Remove requirement “{{ r.title }}”">{{ icon("close", 16) }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+    {% for r in inherited %}
+    <li><a class="link-card" href="/quests/{{ r.id }}">{{ icon("lock", 16) }} <span>{{ r.title }} <span class="muted">· via the parent quest</span></span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if t.is_open and options %}
+  <form class="inline-add" method="post" action="/tasks/{{ t.id }}/relations">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input type="hidden" name="role" value="blocked">
+    <label class="sr" for="req">Add a requirement</label>
+    <select id="req" name="other_id" required>
+      <option value="">Needs another quest first…</option>
+      {% for o in options %}<option value="{{ o.id }}">{{ o.title }}</option>{% endfor %}
+    </select>
+    <button class="icon-btn" aria-label="Add requirement">{{ icon("plus", 18) }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if unlocks %}
+<section class="q-section">
+  <h2 class="section-title small">Unlocks</h2>
+  <ul class="links">
+    {% for u in unlocks %}
+    <li><a class="link-card dashed" href="/quests/{{ u.id }}">{{ icon("unlock" if not u.blocked else "lock", 16) }} <span>{{ u.title }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="q-section">
+  <h2 class="section-title small">Journal</h2>
+  <ol class="journal">
+    {% for e in journal %}
+    <li class="{{ 'is-update' if e.update_id else 'is-event' }}{% if loop.first and e.update_id %} is-latest{% endif %}">
+      {{ badge(e.icon, "" if (loop.first and e.update_id) else "dim") }}
+      <div class="entry">
+        <span class="when">{{ fmt(e.at) }} · {{ e.label }}</span>
+        {% if e.text %}<span class="what">{{ e.text }}</span>{% endif %}
+      </div>
+      {% if e.update_id %}
+      <form method="post" action="/quests/{{ t.id }}/updates/{{ e.update_id }}/delete" onsubmit="return confirm('Delete this update?')">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button class="icon-btn quiet" aria-label="Delete update from {{ fmt(e.at) }}">{{ icon("close", 16) }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<details class="q-section manage">
+  <summary class="section-title small">Manage quest</summary>
+  <form class="stack" method="post" action="/quests/{{ t.id }}">
+    <input type="hidden" name="next" value="{{ here }}">
+    <label>Title <input name="title" value="{{ t.title }}" required></label>
+    <label>Notes <textarea name="notes" rows="3">{{ t.notes }}</textarea></label>
+    <fieldset class="seg">
+      <legend>Kind</legend>
+      <label><input type="radio" name="arc" value="story" {% if t.arc == 'story' %}checked{% endif %}> Story</label>
+      <label><input type="radio" name="arc" value="side" {% if t.arc == 'side' %}checked{% endif %}> Side quest</label>
+    </fieldset>
+    <button class="btn">Save</button>
+  </form>
+  <div class="row-btns">
+    {% if t.is_open %}
+    <form method="post" action="/tasks/{{ t.id }}/status">
+      <input type="hidden" name="next" value="{{ here }}">
+      <button class="btn ghost" name="status" value="dropped">Drop quest</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/quests/{{ t.id }}/delete" onsubmit="return confirm('Delete this quest and its journal for good?')">
+      <button class="btn ghost danger">Delete</button>
+    </form>
+    <a class="btn ghost" href="/tasks/{{ t.id }}">Task view</a>
+  </div>
+</details>
+
+<div class="action-bar">
+  {% if t.is_open %}
+  <a class="btn primary" href="/quests/{{ t.id }}/update">Log update</a>
+  {% if q.icon != "lock" or cur %}
+  <form method="post" action="/quests/{{ t.id }}/advance">
+    <input type="hidden" name="next" value="{{ here }}">
+    <button class="btn">{{ "Objective done" if cur else "Complete quest" }}</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <form method="post" action="/tasks/{{ t.id }}/status">
+    <input type="hidden" name="next" value="{{ here }}">
+    <button class="btn" name="status" value="todo">Reopen quest</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

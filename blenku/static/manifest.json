@@ -1,0 +1,9 @@
+{
+  "name": "Blenku",
+  "short_name": "Quests",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#151821",
+  "theme_color": "#151821",
+  "icons": [{"src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+}

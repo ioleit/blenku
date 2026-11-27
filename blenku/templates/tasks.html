@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row %}
+{% block title %}Tasks{% endblock %}
+{% block main %}
+<section class="card">
+  <nav class="tabs" aria-label="Task views">
+    {% for key, (label, _) in views.items() %}<a href="/tasks?view={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}" {% if key == view %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get" action="/tasks" class="inline search" role="search">
+    <input type="hidden" name="view" value="{{ view }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search" aria-label="Search tasks">
+    <button>Search</button>
+  </form>
+  <form method="post" action="/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input name="title" placeholder="Add a task" aria-label="Add a task" autocomplete="off" {% if not q %}autofocus{% endif %}>
+    <button>Add</button>
+  </form>
+  <p class="muted count">{{ count }} task{{ 's' if count != 1 }}<span class="wide-only"> · <a href="/tasks/bulk">add many at once</a></span></p>
+  <ul class="tasks tree">
+    {% for t, depth in rows %}{{ task_row(t, here, depth, t.id not in matched) }}
+    {% else %}<li class="empty">No tasks here.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

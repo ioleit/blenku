@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, task_options %}
+{% block title %}Now{% endblock %}
+{% block main %}
+<div class="columns">
+<div class="col">
+{% for b in blocks %}
+<section class="card block-now" aria-label="Current time block">
+  <header class="card-head">
+    <h2><a href="/time-blocks/{{ b.id }}">{{ block_label(b) }}</a></h2>
+    <span class="muted">{{ remaining(b) }}</span>
+  </header>
+  <ul class="tasks">
+    {% for tid in b.task_ids %}{{ task_row(g.tasks[tid], here) }}
+    {% else %}<li class="empty">Nothing picked yet. Add tasks below.</li>{% endfor %}
+  </ul>
+  {% if pick %}
+  <form method="post" action="/time-blocks/{{ b.id }}/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <select name="task_id" aria-label="Pick a task for this time block">{{ task_options(pick) }}</select>
+    <button>Add</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/time-blocks/{{ b.id }}/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input name="title" placeholder="New task for this block" aria-label="New task for this block" autocomplete="off">
+    <button>Add</button>
+  </form>
+</section>
+{% else %}
+<section class="card start" aria-label="Start a time block">
+  <h2>No time block running</h2>
+  <form method="post" action="/time-blocks" class="presets">
+    <input type="hidden" name="next" value="/now">
+    <input type="hidden" name="stay" value="1">
+    {% for key, label in presets.items() %}<button name="preset" value="{{ key }}">{{ label }}</button>{% endfor %}
+  </form>
+  <p><a href="/time-blocks#new">Plan a block with set times…</a></p>
+</section>
+{% endfor %}
+{% if upcoming %}
+<section class="card" aria-label="Upcoming time blocks">
+  <h2>Coming up</h2>
+  <ul class="plain">{% for b in upcoming %}<li><a href="/time-blocks/{{ b.id }}">{{ block_label(b) }}</a> <span class="muted">{{ b.task_ids|length }} tasks</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+</div>
+<div class="col">
+{% if doing %}
+<section class="card" aria-label="Doing">
+  <h2>Doing</h2>
+  <ul class="tasks">{% for t in doing %}{{ task_row(t, here) }}{% endfor %}</ul>
+</section>
+{% endif %}
+<section class="card" aria-label="Ready">
+  <h2>Ready <span class="muted">{{ ready_total }}</span></h2>
+  <ul class="tasks">
+  {% for t in ready %}
+    {% if blocks %}
+    {% call task_row(t, here) %}<form method="post" action="/time-blocks/{{ blocks[0].id }}/tasks"><input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="task_id" value="{{ t.id }}"><button class="tool" aria-label="Add “{{ t.title }}” to the time block" title="Add to the current time block">＋</button></form>{% endcall %}
+    {% else %}{{ task_row(t, here) }}{% endif %}
+  {% else %}<li class="empty">Nothing ready. <a href="/tasks?view=blocked">See what is blocked</a>.</li>{% endfor %}
+  </ul>
+  {% if ready_total > ready|length %}<p><a href="/tasks?view=ready">All {{ ready_total }} ready tasks</a></p>{% endif %}
+  <form method="post" action="/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input name="title" placeholder="Add a task" aria-label="Add a task" autocomplete="off">
+    <button>Add</button>
+  </form>
+</section>
+{% if finished %}
+<section class="card" aria-label="Just finished">
+  <h2>Just finished</h2>
+  <ul class="tasks">{% for t in finished %}{{ task_row(t, here) }}{% endfor %}</ul>
+</section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "quest_base.html" %}
+{% from "_legal.html" import who, mail %}
+{% block title %}Terms{% endblock %}
+{% block main %}
+<article class="prose">
+<p><a href="/">Blenku</a></p>
+<h1 class="display big">Terms</h1>
+<p class="fine">Last updated 27 November 2026</p>
+<p>Blenku is a personal quest log run by {{ who() }}. It is free to use and provided as is, without warranties: keep your own copy of anything you can’t afford to lose.</p>
+<p>Your content is yours. You give us only the permission needed to store it and show it to you and to apps you connect.</p>
+<p>Don’t use Blenku to break the law, to attack the service, or to store content that harms others. We may suspend accounts that do.</p>
+<p>We may change or end the service. If we end it, we’ll give you notice and a way to export your data first.</p>
+<p>Contact: {{ mail() }}. See also the <a href="/privacy">privacy policy</a>.</p>
+</article>
+{% endblock %}

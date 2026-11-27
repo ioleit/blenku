@@ -1,0 +1,46 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Account{% endblock %}
+{% block main %}
+<header class="q-head detail">
+  <div class="head-row"><a class="back" href="/">{{ icon("back", 18) }} Quest log</a></div>
+  <h1 class="display big">Account</h1>
+</header>
+<section class="q-section">
+  {% if hosted %}
+  <p class="notes">Signed in as <strong>{{ user.name or user.email }}</strong>{% if user.name %} ({{ user.email }}){% endif %}.</p>
+  <form method="post" action="/signout"><button class="btn ghost">Sign out</button></form>
+  {% else %}
+  <p class="notes">Local mode: no sign-in, all data belongs to the local user.</p>
+  {% endif %}
+</section>
+<section class="q-section">
+  <h2 class="section-title small">Connect Claude</h2>
+  <p class="notes">Add Blenku as a connector in Claude with this URL:</p>
+  <code class="url">{{ base_url }}/mcp</code>
+  {% if connected %}
+  <ul class="links">
+    {% for c in connected %}
+    <li>
+      <span class="link-card"><span>{{ c.name }} <span class="muted">· since {{ fmt(c.last) }}</span></span></span>
+      <form method="post" action="/oauth/disconnect">
+        <input type="hidden" name="client_id" value="{{ c.client_id }}">
+        <button class="btn ghost">Disconnect</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% if hosted %}
+<details class="q-section manage">
+  <summary class="section-title small">Delete account</summary>
+  <form class="stack" method="post" action="/account/delete">
+    <p class="notes">This deletes your account and every quest, update and objective in it, for good.</p>
+    <label>Type <strong>delete</strong> to confirm <input name="confirm" autocomplete="off" required></label>
+    <button class="btn ghost danger">Delete my account</button>
+  </form>
+</details>
+{% endif %}
+<p class="fine"><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a></p>
+{% endblock %}

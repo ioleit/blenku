@@ -1,0 +1,13 @@
+{% extends "quest_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block main %}
+<div class="landing">
+  <div class="landing-head">
+    <span class="kicker accent">Blenku</span>
+    <h1 class="display huge">Your life,<br>as a quest log</h1>
+    <p class="lede">Story quests for the big things, side quests for the rest. Log what happened and what’s next, and every quest shows its next move at a glance.</p>
+  </div>
+  <a class="btn primary" href="/auth/start?next={{ next|urlencode }}">Sign in</a>
+  <p class="fine">By signing in you agree to the <a href="/terms">terms</a>. <a href="/privacy">Privacy policy</a> · <a href="/docs">How it works</a>.</p>
+</div>
+{% endblock %}

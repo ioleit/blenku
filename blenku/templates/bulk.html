@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Add many{% endblock %}
+{% block main %}
+<section class="card">
+  <h1>Add many tasks</h1>
+  <form method="post" action="/tasks/bulk" class="stack">
+    <label for="bulk-text">One task per line. Indent a line to make it a subtask of the line above.</label>
+    <textarea id="bulk-text" name="text" rows="14" required placeholder="Build the shelf
+    Buy wood
+    Cut to length
+        Measure the alcove
+Fix the bike light"></textarea>
+    <div class="grid2">
+      <label>Put top-level lines under
+        <select name="parent_id"><option value="">(no parent)</option>
+          {% for t in parents %}<option value="{{ t.id }}"{% if t.id == parent_id %} selected{% endif %}>{{ t.title }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Also add them to
+        <select name="block_id"><option value="">(no time block)</option>
+          {% for b in blocks %}<option value="{{ b.id }}">{{ block_label(b) }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <button class="primary">Add tasks</button>
+  </form>
+</section>
+{% endblock %}

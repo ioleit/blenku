@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, task_options %}
+{% block title %}{{ block_label(b) }}{% endblock %}
+{% block main %}
+<section class="card">
+  <p class="muted"><a href="/time-blocks">Time blocks</a> › {{ state }}</p>
+  <h1>{{ block_label(b) }}</h1>
+  <p class="state-line">
+    {% if state == 'current' %}<span class="badge b-doing">running</span> <span class="muted">{{ remaining(b) }}</span>
+    {% elif state == 'upcoming' %}<span class="badge">upcoming</span>
+    {% else %}<span class="badge">ended</span> <span class="muted">{{ closed|length }} task{{ 's' if closed|length != 1 }} closed during it</span>{% endif %}
+  </p>
+  {% if state == 'current' %}
+  <form method="post" action="/time-blocks/{{ b.id }}/end" class="inline"><input type="hidden" name="next" value="{{ here }}"><button>End now</button></form>
+  {% endif %}
+</section>
+
+<section class="card" aria-label="Tasks in this time block">
+  <h2>Tasks</h2>
+  <ul class="tasks">
+  {% for t in tasks %}
+    {% call task_row(t, here) %}
+      {% if state == 'past' and t.id in closed %}<span class="badge b-done" title="closed during this block">{{ closed[t.id] }} here</span>{% endif %}
+      <form method="post" action="/time-blocks/{{ b.id }}/tasks/{{ t.id }}" class="wide-only"><input type="hidden" name="next" value="{{ here }}#t{{ t.id }}"><button class="tool" name="op" value="up" aria-label="Move “{{ t.title }}” up" title="Move up" {% if loop.first %}disabled{% endif %}>↑</button><button class="tool" name="op" value="down" aria-label="Move “{{ t.title }}” down" title="Move down" {% if loop.last %}disabled{% endif %}>↓</button></form>
+      <form method="post" action="/time-blocks/{{ b.id }}/tasks/{{ t.id }}"><input type="hidden" name="next" value="{{ here }}"><button class="tool" name="op" value="remove" aria-label="Take “{{ t.title }}” out of this block" title="Take out of this block">✕</button></form>
+    {% endcall %}
+  {% else %}<li class="empty">No tasks yet.</li>{% endfor %}
+  </ul>
+  {% if pick %}
+  <form method="post" action="/time-blocks/{{ b.id }}/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <select name="task_id" aria-label="Pick a task for this time block">{{ task_options(pick) }}</select>
+    <button>Add</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/time-blocks/{{ b.id }}/tasks" class="inline">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input name="title" placeholder="New task for this block" aria-label="New task for this block" autocomplete="off">
+    <button>Add</button>
+  </form>
+</section>
+
+{% if others_closed %}
+<section class="card" aria-label="Also closed during this block">
+  <h2>Also closed during this block</h2>
+  <ul class="tasks">{% for t in others_closed %}{{ task_row(t, here) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+<details class="card">
+  <summary>Edit time block</summary>
+  <form method="post" action="/time-blocks/{{ b.id }}" class="stack">
+    <input type="hidden" name="next" value="{{ here }}">
+    <label>Name <input name="title" value="{{ b.title }}"></label>
+    <div class="grid2">
+      <label>Starts <input type="datetime-local" name="starts_at" value="{{ fmt(b.starts_at, 'input') }}"></label>
+      <label>Ends <input type="datetime-local" name="ends_at" value="{{ fmt(b.ends_at, 'input') }}"></label>
+    </div>
+    <button class="primary">Save</button>
+  </form>
+  <form method="post" action="/time-blocks/{{ b.id }}/delete" onsubmit="return confirm('Delete this time block? Its tasks stay.')">
+    <button class="danger">Delete time block</button>
+  </form>
+</details>
+{% endblock %}

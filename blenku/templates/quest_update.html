@@ -1,0 +1,31 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Log update · {{ t.title }}{% endblock %}
+{% block main %}
+<div class="sheet-backdrop">
+  <span class="kicker accent">{{ "Story" if t.arc == "story" else "Side quest" }}</span>
+  <div class="display big">{{ t.title }}</div>
+</div>
+<form class="sheet" method="post" action="/quests/{{ t.id }}/updates">
+  <input type="hidden" name="next" value="/quests/{{ t.id }}">
+  <div class="head-row">
+    <h1 class="display">Log update</h1>
+    <a class="icon-btn quiet" href="/quests/{{ t.id }}" aria-label="Close">{{ icon("close", 20) }}</a>
+  </div>
+  <label class="stack-label" for="text">What happened, what’s next?</label>
+  <textarea id="text" name="text" rows="3" required autofocus placeholder="Called, no answer. Try again after 16:00."></textarea>
+  <fieldset class="moves">
+    <legend>Next move — sets the quest icon</legend>
+    <div class="move-grid">
+      {% for key, label in moves.items() %}
+      <label class="move">
+        <input type="radio" name="move" value="{{ key }}" {% if key == picked %}checked{% endif %}>
+        <span class="badge-ic">{{ icon(key, 16) }}</span>
+        <span>{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <button class="btn primary">Save to journal</button>
+</form>
+{% endblock %}

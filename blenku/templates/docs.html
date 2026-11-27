@@ -1,0 +1,31 @@
+{% extends "quest_base.html" %}
+{% from "_legal.html" import mail %}
+{% block title %}Help{% endblock %}
+{% block main %}
+<article class="prose">
+<p><a href="/">Blenku</a></p>
+<h1 class="display big">How Blenku works</h1>
+
+<h2>Quests</h2>
+<p>Everything you want to get done is a quest. <strong>Story</strong> quests are the big arcs (find a job); <strong>side quests</strong> are the rest (repair the sink). Break a quest into <strong>objectives</strong>; “Objective done” ticks off the next one, and once none are left you complete the quest.</p>
+<p>A quest can <strong>require</strong> another one: it stays locked (padlock) until that one is done, and completing it shows what it <strong>unlocked</strong>. Track one quest to keep it at the top of your mind.</p>
+
+<h2>Updates and next moves</h2>
+<p>Log an update whenever something happens: “Called the plumber, no answer.” Each update names your next move: call, wait, buy, go to, write, do it, or note. That move becomes the quest’s icon in the log, so you see at a glance what every quest needs next.</p>
+
+<h2>Connect Claude</h2>
+<ol>
+  <li>In Claude, open Settings › Connectors and add a custom connector.</li>
+  <li>Enter the URL <code>{{ base_url }}/mcp</code>.</li>
+  <li>Sign in and allow access. Claude can then read your quest log, start quests, log updates and complete objectives for you.</li>
+</ol>
+<p>Claude Code: <code>claude mcp add --transport http blenku {{ base_url }}/mcp</code>, then <code>/mcp</code> to sign in.</p>
+<p>Tools: list quests, get quest, search tasks (read only); create quest, log update, add objective, add requirement; set status, edit quest, remove requirement, move task, track quest, delete update, delete task. Disconnect any time under Account.</p>
+
+<h2>JSON API</h2>
+<p>Everything is also available as a JSON API under <code>/api</code> (tasks, edges, updates), with your browser session or an access token from the connector flow as <code>Authorization: Bearer</code>.</p>
+
+<h2>Help</h2>
+<p>Questions or problems: {{ mail() }}. See also the <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.</p>
+</article>
+{% endblock %}

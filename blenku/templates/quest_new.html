@@ -1,0 +1,32 @@
+{% extends "quest_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}New quest{% endblock %}
+{% block main %}
+<header class="q-head detail">
+  <div class="head-row"><a class="back" href="/">{{ icon("back", 18) }} Quest log</a></div>
+  <h1 class="display big">New quest</h1>
+</header>
+<form class="stack" method="post" action="/quests">
+  <input type="hidden" name="next" value="/quests/new">
+  <label>Title <input name="title" required autofocus autocomplete="off" placeholder="Repair the sink"></label>
+  <fieldset class="seg">
+    <legend>Kind</legend>
+    <label><input type="radio" name="arc" value="side" {% if arc == 'side' %}checked{% endif %}> Side quest</label>
+    <label><input type="radio" name="arc" value="story" {% if arc == 'story' %}checked{% endif %}> Story</label>
+  </fieldset>
+  <label>Objectives <span class="muted">optional, one per line; indent for sub-steps</span>
+    <textarea name="objectives" rows="4" placeholder="Find a plumber&#10;Get them to come by&#10;Pay the invoice"></textarea></label>
+  {% if options %}
+  <label>Requires <span class="muted">optional</span>
+    <select name="requires">
+      <option value="">Nothing, playable now</option>
+      {% for o in options %}<option value="{{ o.id }}">{{ o.title }}</option>{% endfor %}
+    </select></label>
+  {% endif %}
+  <fieldset class="seg">
+    <legend class="sr">Tracking</legend>
+    <label><input type="checkbox" name="track" value="1"> Track this quest</label>
+  </fieldset>
+  <button class="btn primary">Start quest</button>
+</form>
+{% endblock %}
