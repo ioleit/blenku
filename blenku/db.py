@@ -139,6 +139,20 @@ MIGRATIONS: list[str] = [
     CREATE INDEX oauth_tokens_grant ON oauth_tokens(grant_id);
     CREATE INDEX oauth_tokens_user ON oauth_tokens(user_id);
     """,
+    # 5: personal API keys, for assistants and scripts on the JSON API. Stored as hashes.
+    """
+    CREATE TABLE api_keys (
+        id           INTEGER PRIMARY KEY,
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name         TEXT NOT NULL,
+        key_hash     TEXT NOT NULL UNIQUE,
+        hint         TEXT NOT NULL,             -- last characters, to tell keys apart
+        scope        TEXT NOT NULL CHECK (scope IN ('read', 'write')),
+        created_at   TEXT NOT NULL,
+        last_used_at TEXT
+    );
+    CREATE INDEX api_keys_user ON api_keys(user_id);
+    """,
 ]
 
 LOCAL_USER = 1

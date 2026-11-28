@@ -24,9 +24,9 @@
     <span class="muted">Level {{ player.level }} · {{ player.this_week }} quest{{ "" if player.this_week == 1 else "s" }} this week</span>
   </div>
   <a class="btn primary" href="/">Continue</a>
-  <form method="post" action="/tasks/{{ t.id }}/status">
+  <form method="post" action="/quests/{{ t.id }}/status">
     <input type="hidden" name="next" value="/quests/{{ t.id }}">
-    <button class="btn ghost" name="status" value="todo">Undo, not done yet</button>
+    <button class="btn ghost" name="op" value="reopen">Undo, not done yet</button>
   </form>
 </div>
 {% endblock %}

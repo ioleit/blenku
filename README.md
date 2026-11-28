@@ -48,15 +48,16 @@ Cycles (including indirect ones through objectives) are refused.
   page with Google, Microsoft, GitHub, Apple or email) or plain Google with your own OAuth
   client. Authorization code flow with PKCE, signed session cookie, same-origin check on
   form posts. Users are keyed by `<provider>:<account id>`.
-- **MCP connector** (`mcp_server.py`): Streamable HTTP at `/mcp`. Read tools (list quests, get
-  quest, search tasks) are separate from create and change tools, and every tool has a title
-  and read-only / destructive hints.
+- **MCP connector** (`mcp_server.py`): Streamable HTTP at `/mcp`, the same quest operations as
+  the JSON API. Read tools (list quests, get quest) are separate from create and change
+  tools, and every tool has a title and read-only / destructive hints.
 - **OAuth server** (`oauth.py`): the connector's authorization server, on the endpoints of the
   [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
   (`/.well-known/oauth-*`, `/register`, `/authorize`, `/token`, `/revoke`): dynamic client
   registration, PKCE S256, a consent page after sign-in, rotating refresh tokens, revocation.
   Codes and tokens are stored as hashes. Loopback redirect URIs match on any port, for
-  command-line clients. Access tokens also work on the JSON API.
+  command-line clients. Access tokens also work on the JSON API; API keys don't work on the
+  connector.
 - **Pages**: `/signin`, `/account` (connected apps, sign-out, delete account), `/docs`,
   `/privacy`, `/terms`.
 
@@ -90,12 +91,12 @@ running, WAL mode).
 |---|---|
 | `blenku/store.py` | all domain rules; every interface goes through it |
 | `blenku/db.py` | connection and migrations (append-only list, `PRAGMA user_version`) |
-| `blenku/quests.py` | the quest view: log sections, icons, journal, completion stats (reads only) |
+| `blenku/quests.py` | the quest model: views (log, journal, completion), actions, JSON shape |
 | `blenku/quest_pages.py`, `templates/quest*.html`, `static/quest.css` | quest pages (`/`, `/quests/...`) |
-| `blenku/web.py`, `templates/`, `static/style.css` | task and time-block pages (`/now`, `/tasks`, `/time-blocks`) |
+| `blenku/web.py`, `templates/`, `static/style.css` | older task and time-block pages (`/now`, `/tasks`, `/time-blocks`), not part of the API |
 | `blenku/auth.py`, `blenku/pages.py` | sign-in, sessions, account and legal pages |
 | `blenku/oauth.py`, `blenku/mcp_server.py` | connector: OAuth server and MCP tools |
-| `blenku/api.py` | JSON API |
+| `blenku/api.py`, `blenku/openapi.py`, `blenku/apikeys.py` | JSON API, its OpenAPI description, API keys |
 | `blenku/app.py` | app factory, configuration from the environment |
 
 Extending: a new field goes into `extra` right away, or gets a migration in `db.py`; a new
@@ -103,30 +104,30 @@ rule goes into `store.py` with a test; a new page is a route plus a template.
 
 ## JSON API
 
-For agents and scripts, with a session cookie or an access token from the connector flow
-(`Authorization: Bearer`). Times are UTC (`2026-11-21T09:00:00Z`); input accepts any ISO 8601
-offset. Errors: `{"error": "..."}` with 400, 401 or 404.
+For assistants and scripts. It speaks the same model as the app and the MCP tools (all three
+call `quests.py`), so "let's make a side quest for this" means the same everywhere. Full
+description: `/api/openapi.json` (OpenAPI 3.1). Credentials, as `Authorization: Bearer`: a
+personal API key (`blk_…`, made on /account, full access or read only, shown once, stored
+hashed, revocable) or a connector access token; or a browser session. Times are UTC. Errors:
+`{"error": "..."}` with 400, 401, 403 or 404.
 
 ```
-GET    /api/tasks?status=todo,doing&state=blocked&ready=1&q=text
-POST   /api/tasks                 {title, notes?, status?, parent_id?, extra?, arc?}
-POST   /api/tasks/bulk            {text, parent_id?, block_id?}      indented outline
-GET    /api/tasks/{id}            includes history and time_blocks
-PATCH  /api/tasks/{id}            {title?, notes?, status?, parent_id?, extra?, arc?, tracked?}
-DELETE /api/tasks/{id}
-GET    /api/tasks/{id}/updates    newest first
-POST   /api/tasks/{id}/updates    {text, move?}   move: call|wait|buy|go|write|do|note
-POST   /api/edges                 {src, dst, kind: "blocks"|"parent"}
-DELETE /api/edges                 {src, dst, kind}
-GET    /api/time-blocks?state=current
-POST   /api/time-blocks           {title?, starts_at?, ends_at | minutes, task_ids?}
-GET    /api/time-blocks/{id}      includes tasks and closed_during
-PATCH  /api/time-blocks/{id}      {title?, notes?, starts_at?, ends_at?}
-POST   /api/time-blocks/{id}/end
-DELETE /api/time-blocks/{id}
-POST   /api/time-blocks/{id}/tasks           {task_id}
-DELETE /api/time-blocks/{id}/tasks/{task_id}
+GET    /api/quests?section=open|story|side|completed|all    the quest log, tracked quest, player
+POST   /api/quests                          {title, kind?, notes?, objectives?, requires?, track?}
+GET    /api/quests/{id}                     objectives, requires, unlocks, journal
+PATCH  /api/quests/{id}                     {title?, notes?, kind?, tracked?}
+DELETE /api/quests/{id}
+POST   /api/quests/{id}/advance             next objective done, or complete the quest
+POST   /api/quests/{id}/complete | drop | reopen
+POST   /api/quests/{id}/updates             {text, next_move?}  call|wait|buy|go|write|do|note
+DELETE /api/quests/{id}/updates/{update_id}
+POST   /api/quests/{id}/objectives          {title}
+PATCH  /api/quests/{id}/objectives/{oid}    {title?, state?: open|done|dropped}
+DELETE /api/quests/{id}/objectives/{oid}
+PUT    /api/quests/{id}/requirements/{rid}  the quest requires quest rid first
+DELETE /api/quests/{id}/requirements/{rid}
 GET    /api/health
+GET    /api/openapi.json
 ```
 
 ## Tests

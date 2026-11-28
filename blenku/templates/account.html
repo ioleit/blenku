@@ -33,6 +33,38 @@
   {% endif %}
 </section>
 {% if hosted %}
+<section class="q-section" id="keys">
+  <h2 class="section-title small">API keys</h2>
+  <p class="notes">For assistants and scripts that use the <a href="/docs#api">JSON API</a> instead of the connector. A key acts as you, until you revoke it.</p>
+  {% if new_key %}
+  <div class="move-card new-key" role="status">
+    <span><span class="label">New key “{{ new_key_name }}”: copy it now, it won’t be shown again</span>
+    <code class="url" id="new-key">{{ new_key }}</code></span>
+  </div>
+  {% endif %}
+  {% if key_error %}<p class="notes error" role="alert">{{ key_error }}</p>{% endif %}
+  {% if keys %}
+  <ul class="links">
+    {% for k in keys %}
+    <li>
+      <span class="link-card"><span>{{ k.name }} <span class="muted">· …{{ k.hint }} · {{ "read only" if k.scope == "read" else "full access" }} · {% if k.last_used_at %}used {{ fmt(k.last_used_at) }}{% else %}never used{% endif %}</span></span></span>
+      <form method="post" action="/account/keys/{{ k.id }}/revoke" onsubmit="return confirm('Revoke this key? Anything using it stops working.')">
+        <button class="btn ghost">Revoke</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="stack" method="post" action="/account/keys">
+    <label>Name <input name="name" required maxlength="80" autocomplete="off" placeholder="e.g. my assistant"></label>
+    <fieldset class="seg">
+      <legend>Access</legend>
+      <label><input type="radio" name="scope" value="write" checked> Full access</label>
+      <label><input type="radio" name="scope" value="read"> Read only</label>
+    </fieldset>
+    <button class="btn">Create key</button>
+  </form>
+</section>
 <details class="q-section manage">
   <summary class="section-title small">Delete account</summary>
   <form class="stack" method="post" action="/account/delete">

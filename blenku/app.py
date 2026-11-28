@@ -21,7 +21,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
 
-from . import api, auth, db, mcp_server, oauth, pages, quest_pages, web
+from . import api, apikeys, auth, db, mcp_server, oauth, pages, quest_pages, web
 
 HERE = Path(__file__).parent
 
@@ -86,20 +86,30 @@ class App:
 
 
 class BearerUser:
-    """Lets the JSON API act for the user of an OAuth access token, for agents and scripts."""
+    """Lets the JSON API act for the user of a bearer credential: a personal API key
+    (`blk_…`) or a connector access token. Read-only keys may only read."""
 
-    def __init__(self, app, provider: oauth.Provider | None):
-        self.app, self.provider = app, provider
+    def __init__(self, app, provider: oauth.Provider | None, db_path=None, now=None):
+        self.app, self.provider, self.db_path, self.now = app, provider, db_path, now
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and self.provider and scope["path"].startswith("/api/"):
             header = dict(scope["headers"]).get(b"authorization", b"").decode()
             if header.lower().startswith("bearer "):
-                token = await self.provider.load_access_token(header[7:].strip())
-                if token is None:
-                    await JSONResponse({"error": "invalid or expired token"}, 401)(scope, receive, send)
+                credential = header[7:].strip()
+                if credential.startswith(apikeys.PREFIX):
+                    found = apikeys.check(self.db_path, credential, self.now())
+                    user, access = found if found else (None, None)
+                else:
+                    token = await self.provider.load_access_token(credential)
+                    user, access = (int(token.subject), "write") if token else (None, None)
+                if user is None:
+                    await JSONResponse({"error": "invalid or expired credentials"}, 401)(scope, receive, send)
                     return
-                scope["blenku.user"] = int(token.subject)
+                if access == "read" and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+                    await JSONResponse({"error": "this API key is read-only"}, 403)(scope, receive, send)
+                    return
+                scope["blenku.user"] = user
         await self.app(scope, receive, send)
 
 
@@ -136,7 +146,7 @@ def create_app(config: Config, *, now: Callable[[], datetime] = utcnow) -> App:
             Middleware(SessionMiddleware, secret_key=config.secret_key or secrets.token_hex(32),
                        session_cookie="blenku_session", max_age=60 * 60 * 24 * 30,
                        same_site="lax", https_only=https),
-            Middleware(BearerUser, provider=provider),
+            Middleware(BearerUser, provider=provider, db_path=config.db_path, now=now),
         ],
         exception_handlers=web.exception_handlers,
         lifespan=lifespan,
