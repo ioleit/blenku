@@ -120,8 +120,9 @@ def hosted(db_path, clock):
     return app, signed_in
 
 
-def _make_key(c: TestClient, name: str, scope: str) -> str:
-    r = c.post("/account/keys", data={"name": name, "scope": scope}, headers={"origin": BASE})
+def _make_key(c: TestClient, name: str, scope: str, expires: str = "90") -> str:
+    r = c.post("/account/keys", data={"name": name, "scope": scope, "expires": expires},
+               headers={"origin": BASE})
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     return re.search(r"blk_[A-Za-z0-9_-]+", r.text).group(0)
 
@@ -171,3 +172,25 @@ def test_key_needs_a_name(hosted):
     r = signed_in("alice").post("/account/keys", data={"name": " ", "scope": "write"},
                                 headers={"origin": BASE})
     assert r.status_code == 400 and "give the key a name" in r.text
+
+
+def test_keys_are_read_only_by_default_and_expire(hosted, clock):
+    app, signed_in = hosted
+    alice = signed_in("alice")
+    r = alice.post("/account/keys", data={"name": "Default"}, headers={"origin": BASE})
+    key = re.search(r"blk_[A-Za-z0-9_-]+", r.text).group(0)
+    bot = TestClient(app, base_url=BASE, headers={"authorization": f"Bearer {key}"})
+    assert bot.post("/api/quests", json={"title": "x"}).status_code == 403, "read only by default"
+    assert "expires 19 Feb 2027" in alice.get("/account").text, "90 days by default"
+
+    short = _make_key(alice, "Trial", "write", expires="30")
+    never = _make_key(alice, "Forever", "read", expires="never")
+    clock.advance(days=31)
+    assert TestClient(app, base_url=BASE, headers={"authorization": f"Bearer {short}"}) \
+        .get("/api/quests").status_code == 401
+    assert TestClient(app, base_url=BASE, headers={"authorization": f"Bearer {never}"}) \
+        .get("/api/quests").status_code == 200
+    page = alice.get("/account").text
+    assert "expired" in page and "never expires" in page
+    assert alice.post("/account/keys", data={"name": "x", "expires": "7"},
+                      headers={"origin": BASE}).status_code == 400

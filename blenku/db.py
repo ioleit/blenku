@@ -149,6 +149,7 @@ MIGRATIONS: list[str] = [
         hint         TEXT NOT NULL,             -- last characters, to tell keys apart
         scope        TEXT NOT NULL CHECK (scope IN ('read', 'write')),
         created_at   TEXT NOT NULL,
+        expires_at   TEXT,                      -- NULL: never
         last_used_at TEXT
     );
     CREATE INDEX api_keys_user ON api_keys(user_id);

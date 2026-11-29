@@ -25,7 +25,7 @@
 <h2 id="api">JSON API</h2>
 <p>For assistants that can’t use a connector, and for scripts. It speaks the same quests, objectives and updates as the app: <code>GET {{ base_url }}/api/quests</code> is your quest log, <code>POST /api/quests</code> starts a quest, <code>POST /api/quests/{id}/updates</code> logs an update, and so on.</p>
 <ol>
-  <li>Create a key under <a href="/account#keys">Account › API keys</a>, full access or read only.</li>
+  <li>Create a key under <a href="/account#keys">Account › API keys</a>. Keys are read only and expire after 90 days unless you choose otherwise.</li>
   <li>Send it as <code>Authorization: Bearer blk_…</code>.</li>
   <li>Most assistants can import the description at <a href="/api/openapi.json"><code>{{ base_url }}/api/openapi.json</code></a> (OpenAPI 3.1).</li>
 </ol>

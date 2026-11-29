@@ -42,6 +42,8 @@ def _fmt_time(request: Request, s: str | None, style: str = "short") -> str:
         return dt.strftime("%Y-%m-%dT%H:%M")
     if style == "time":
         return dt.strftime("%H:%M")
+    if style == "date":
+        return dt.strftime("%d %b %Y")
     if dt.date() == today:
         return f"today {dt:%H:%M}"
     if dt.date() == today - timedelta(days=1):

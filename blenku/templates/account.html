@@ -47,7 +47,7 @@
   <ul class="links">
     {% for k in keys %}
     <li>
-      <span class="link-card"><span>{{ k.name }} <span class="muted">· …{{ k.hint }} · {{ "read only" if k.scope == "read" else "full access" }} · {% if k.last_used_at %}used {{ fmt(k.last_used_at) }}{% else %}never used{% endif %}</span></span></span>
+      <span class="link-card"><span>{{ k.name }} <span class="muted">· …{{ k.hint }} · {{ "read only" if k.scope == "read" else "full access" }} · {% if k.expired(now) %}<strong>expired</strong>{% elif k.expires_at %}expires {{ fmt(k.expires_at, "date") }}{% else %}never expires{% endif %} · {% if k.last_used_at %}used {{ fmt(k.last_used_at) }}{% else %}never used{% endif %}</span></span></span>
       <form method="post" action="/account/keys/{{ k.id }}/revoke" onsubmit="return confirm('Revoke this key? Anything using it stops working.')">
         <button class="btn ghost">Revoke</button>
       </form>
@@ -59,9 +59,16 @@
     <label>Name <input name="name" required maxlength="80" autocomplete="off" placeholder="e.g. my assistant"></label>
     <fieldset class="seg">
       <legend>Access</legend>
-      <label><input type="radio" name="scope" value="write" checked> Full access</label>
-      <label><input type="radio" name="scope" value="read"> Read only</label>
+      <label><input type="radio" name="scope" value="read" checked> Read only</label>
+      <label><input type="radio" name="scope" value="write"> Full access</label>
     </fieldset>
+    <label>Expires
+      <select name="expires">
+        <option value="30">in 30 days</option>
+        <option value="90" selected>in 90 days</option>
+        <option value="365">in a year</option>
+        <option value="never">never</option>
+      </select></label>
     <button class="btn">Create key</button>
   </form>
 </section>

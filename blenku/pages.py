@@ -47,7 +47,8 @@ async def key_create(request: Request):
         return auth.signin_redirect(request)
     try:
         key, secret = apikeys.create(request.app.state.db_path, uid, form.get("name", ""),
-                                     form.get("scope", "write"), request.app.state.now())
+                                     form.get("scope", "read"), request.app.state.now(),
+                                     expires=form.get("expires", "90"))
     except store.StoreError as e:
         return _account_page(request, uid, error=str(e), status_code=400)
     response = _account_page(request, uid, new_key=secret, new_key_name=key.name)

@@ -107,8 +107,8 @@ rule goes into `store.py` with a test; a new page is a route plus a template.
 For assistants and scripts. It speaks the same model as the app and the MCP tools (all three
 call `quests.py`), so "let's make a side quest for this" means the same everywhere. Full
 description: `/api/openapi.json` (OpenAPI 3.1). Credentials, as `Authorization: Bearer`: a
-personal API key (`blk_…`, made on /account, full access or read only, shown once, stored
-hashed, revocable) or a connector access token; or a browser session. Times are UTC. Errors:
+personal API key (`blk_…`, made on /account: read only unless full access is chosen,
+expires after 30, 90 (default) or 365 days or never, shown once, stored hashed, revocable) or a connector access token; or a browser session. Times are UTC. Errors:
 `{"error": "..."}` with 400, 401, 403 or 404.
 
 ```
