@@ -14,7 +14,7 @@
     <label><input type="radio" name="arc" value="side" {% if arc == 'side' %}checked{% endif %}> Side quest</label>
     <label><input type="radio" name="arc" value="story" {% if arc == 'story' %}checked{% endif %}> Story</label>
   </fieldset>
-  <label>Objectives <span class="muted">optional, one per line; indent for sub-steps</span>
+  <label>Objectives <span class="muted">optional, one per line</span>
     <textarea name="objectives" rows="4" placeholder="Find a plumber&#10;Get them to come by&#10;Pay the invoice"></textarea></label>
   {% if options %}
   <label>Requires <span class="muted">optional</span>

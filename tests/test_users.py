@@ -122,7 +122,7 @@ def test_pages_and_api_need_sign_in(hosted):
     assert anon.get("/signin").status_code == 200
     for public in ("/privacy", "/terms", "/docs"):
         assert anon.get(public).status_code == 200, public
-    assert anon.get("/api/tasks").status_code == 401
+    assert anon.get("/api/quests").status_code == 401
     assert anon.get("/api/health").status_code == 200
     assert anon.post("/quests", data={"title": "x"}).headers["location"].startswith("/signin")
 
@@ -134,7 +134,7 @@ def test_each_signed_in_user_has_their_own_log(hosted):
     assert "Alices secret quest" in alice.get("/").text
     assert "Alices secret quest" not in bob.get("/").text
     assert bob.get(f"/quests/{qid}").status_code == 404
-    assert bob.get(f"/api/tasks/{qid}").status_code == 404
+    assert bob.get(f"/api/quests/{qid}").status_code == 404
     r = bob.post(f"/quests/{qid}/updates", data={"text": "hijack", "next": "/"})
     assert "flash=" in r.headers["location"]
     assert "hijack" not in alice.get(f"/quests/{qid}").text

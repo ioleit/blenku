@@ -115,9 +115,9 @@ def test_connect_and_use_tools(client):
         assert len(t["name"]) <= 64
     names = {t["name"]: t["annotations"] for t in tools}
     assert names["list_quests"]["readOnlyHint"] is True
-    assert names["delete_task"]["destructiveHint"] is True
+    assert names["delete_quest"]["destructiveHint"] is True
 
-    res = tool(client, access, "create_quest", title="Repair the sink",
+    res = tool(client, access, "start_quest", title="Repair the sink",
                objectives=["Find a plumber", "Pay"], track=True)
     quest = data(res)
     assert quest["tracked"] and quest["objectives_total"] == 2
@@ -126,7 +126,7 @@ def test_connect_and_use_tools(client):
     assert data(res)["next_move"]["move"] == "call"
     assert "Repair the sink" in client.get("/").text  # alice's session sees it
 
-    res = tool(client, access, "set_status", task_id=99999, status="done")
+    res = tool(client, access, "complete_quest", quest_id=99999)
     assert res["isError"] and "does not exist" in res["content"][0]["text"]
 
 
@@ -137,13 +137,14 @@ def test_tokens_act_only_for_their_user(client):
     tb = connect(client, "bob")["access_token"]
     client.cookies.clear()
     if True:
-        qid = data(tool(a, ta, "create_quest", title="Alice only"))["id"]
-        assert data(tool(b, tb, "list_quests")) == {"story": [], "side": []}
+        qid = data(tool(a, ta, "start_quest", title="Alice only"))["id"]
+        log = data(tool(b, tb, "list_quests"))
+        assert log["story"] == [] and log["side"] == []
         res = tool(b, tb, "get_quest", quest_id=qid)
         assert res["isError"]
-        r = b.get(f"/api/tasks/{qid}", headers={"authorization": f"Bearer {ta}"})
+        r = b.get(f"/api/quests/{qid}", headers={"authorization": f"Bearer {ta}"})
         assert r.status_code == 200, "the API takes access tokens too"
-        assert b.get("/api/tasks", headers={"authorization": "Bearer nope"}).status_code == 401
+        assert b.get("/api/quests", headers={"authorization": "Bearer nope"}).status_code == 401
 
 
 def test_refresh_rotates_and_old_refresh_token_is_invalid_grant(client):
@@ -202,5 +203,5 @@ def test_local_mode_mcp_needs_no_token(db_path, clock):
     with TestClient(app) as c:
         r = c.post("/mcp", headers=MCP_HEADERS,
                    json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                         "params": {"name": "create_quest", "arguments": {"title": "Local quest"}}})
+                         "params": {"name": "start_quest", "arguments": {"title": "Local quest"}}})
         assert r.status_code == 200 and "Local quest" in c.get("/").text

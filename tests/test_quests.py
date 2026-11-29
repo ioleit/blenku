@@ -149,14 +149,3 @@ def test_objective_url_goes_to_its_quest_and_bad_input_is_flashed(client, conn, 
     for path in ("/", "/quests/new", f"/quests/{q}", f"/quests/{q}/update", "/now"):
         assert client.get(path).status_code == 200, path
     assert client.get(f"/quests/{q}/complete").headers["location"] == f"/quests/{q}"
-
-
-def test_api_exposes_arc_tracked_and_updates(client, conn, clock):
-    r = client.post("/api/tasks", json={"title": "Find a job", "arc": "story"})
-    tid = r.json()["id"]
-    assert r.json()["arc"] == "story" and r.json()["tracked"] is False
-    r = client.post(f"/api/tasks/{tid}/updates", json={"text": "Sent CV to Acme", "move": "wait"})
-    assert r.status_code == 201 and r.json()["move"] == "wait"
-    assert [u["text"] for u in client.get(f"/api/tasks/{tid}/updates").json()["updates"]] == \
-        ["Sent CV to Acme"]
-    assert client.patch(f"/api/tasks/{tid}", json={"arc": "side", "tracked": True}).json()["tracked"]

@@ -313,3 +313,6 @@ code.url { display: block; padding: 10px 12px; border-radius: var(--radius); bac
 .prose a { display: inline; }
 mark { background: var(--gold); color: #1d1600; padding: 0 4px; border-radius: 3px; }
 .foot-links { display: flex; justify-content: center; gap: 20px; }
+.move-card.new-key > span { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; }
+.move-card.new-key code.url { background: #fff; color: var(--on-hi); border-color: #cfcabf; user-select: all; }
+.notes.error { color: #ff8a8a; }

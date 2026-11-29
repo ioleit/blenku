@@ -20,10 +20,16 @@
   <li>Sign in and allow access. Claude can then read your quest log, start quests, log updates and complete objectives for you.</li>
 </ol>
 <p>Claude Code: <code>claude mcp add --transport http blenku {{ base_url }}/mcp</code>, then <code>/mcp</code> to sign in.</p>
-<p>Tools: list quests, get quest, search tasks (read only); create quest, log update, add objective, add requirement; set status, edit quest, remove requirement, move task, track quest, delete update, delete task. Disconnect any time under Account.</p>
+<p>Tools: list quests and get quest (read only); start quest, log update, add objective, add requirement; advance, complete, drop, reopen and edit a quest, set or delete an objective, remove a requirement, track a quest, delete an update or a quest. Disconnect any time under Account.</p>
 
-<h2>JSON API</h2>
-<p>Everything is also available as a JSON API under <code>/api</code> (tasks, edges, updates), with your browser session or an access token from the connector flow as <code>Authorization: Bearer</code>.</p>
+<h2 id="api">JSON API</h2>
+<p>For assistants that can’t use a connector, and for scripts. It speaks the same quests, objectives and updates as the app: <code>GET {{ base_url }}/api/quests</code> is your quest log, <code>POST /api/quests</code> starts a quest, <code>POST /api/quests/{id}/updates</code> logs an update, and so on.</p>
+<ol>
+  <li>Create a key under <a href="/account#keys">Account › API keys</a>. Keys are read only and expire after 90 days unless you choose otherwise.</li>
+  <li>Send it as <code>Authorization: Bearer blk_…</code>.</li>
+  <li>Most assistants can import the description at <a href="/api/openapi.json"><code>{{ base_url }}/api/openapi.json</code></a> (OpenAPI 3.1).</li>
+</ol>
+<p>A key acts as you until you revoke it; give each assistant its own.</p>
 
 <h2>Help</h2>
 <p>Questions or problems: {{ mail() }}. See also the <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.</p>

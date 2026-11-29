@@ -46,12 +46,12 @@
   <ul class="objectives">
     {% for o in q.objectives %}
     <li class="{% if o.status == 'done' %}is-done{% elif o.status == 'dropped' %}is-dropped{% elif cur and o.id == cur.id %}is-current{% endif %}">
-      <form method="post" action="/tasks/{{ o.id }}/status">
+      <form method="post" action="/quests/{{ t.id }}/objectives/{{ o.id }}">
         <input type="hidden" name="next" value="{{ here }}">
         {% if o.is_open %}
-        <button class="obj-btn" name="status" value="done" aria-label="Mark “{{ o.title }}” done"><span class="diamond"></span></button>
+        <button class="obj-btn" name="state" value="done" aria-label="Mark “{{ o.title }}” done"><span class="diamond"></span></button>
         {% else %}
-        <button class="obj-btn" name="status" value="todo" aria-label="Reopen “{{ o.title }}”">{{ icon("done" if o.status == "done" else "close", 20) }}</button>
+        <button class="obj-btn" name="state" value="open" aria-label="Reopen “{{ o.title }}”">{{ icon("done" if o.status == "done" else "close", 20) }}</button>
         {% endif %}
       </form>
       <span class="obj-title">{{ o.title }}{% if o.is_open and o.blocked %} <span class="muted">· locked</span>{% endif %}</span>
@@ -60,7 +60,7 @@
   </ul>
   {% endif %}
   {% if t.is_open %}
-  <form class="inline-add" method="post" action="/tasks/{{ t.id }}/subtasks">
+  <form class="inline-add" method="post" action="/quests/{{ t.id }}/objectives">
     <input type="hidden" name="next" value="{{ here }}">
     <label class="sr" for="new-obj">New objective</label>
     <input id="new-obj" name="title" placeholder="Add an objective" autocomplete="off" required>
@@ -78,9 +78,9 @@
     <li>
       <a class="link-card{% if not r.is_open %} met{% endif %}" href="/quests/{{ r.id }}">{{ icon("done" if not r.is_open else "lock", 16) }} <span>{{ r.title }}</span></a>
       {% if t.is_open %}
-      <form method="post" action="/tasks/{{ t.id }}/relations">
+      <form method="post" action="/quests/{{ t.id }}/requirements">
         <input type="hidden" name="next" value="{{ here }}">
-        <input type="hidden" name="role" value="blocked"><input type="hidden" name="other_id" value="{{ r.id }}">
+        <input type="hidden" name="required_id" value="{{ r.id }}">
         <button class="icon-btn quiet" name="op" value="remove" aria-label="Remove requirement “{{ r.title }}”">{{ icon("close", 16) }}</button>
       </form>
       {% endif %}
@@ -92,11 +92,10 @@
   </ul>
   {% endif %}
   {% if t.is_open and options %}
-  <form class="inline-add" method="post" action="/tasks/{{ t.id }}/relations">
+  <form class="inline-add" method="post" action="/quests/{{ t.id }}/requirements">
     <input type="hidden" name="next" value="{{ here }}">
-    <input type="hidden" name="role" value="blocked">
     <label class="sr" for="req">Add a requirement</label>
-    <select id="req" name="other_id" required>
+    <select id="req" name="required_id" required>
       <option value="">Needs another quest first…</option>
       {% for o in options %}<option value="{{ o.id }}">{{ o.title }}</option>{% endfor %}
     </select>
@@ -153,15 +152,14 @@
   </form>
   <div class="row-btns">
     {% if t.is_open %}
-    <form method="post" action="/tasks/{{ t.id }}/status">
+    <form method="post" action="/quests/{{ t.id }}/status">
       <input type="hidden" name="next" value="{{ here }}">
-      <button class="btn ghost" name="status" value="dropped">Drop quest</button>
+      <button class="btn ghost" name="op" value="drop">Drop quest</button>
     </form>
     {% endif %}
     <form method="post" action="/quests/{{ t.id }}/delete" onsubmit="return confirm('Delete this quest and its journal for good?')">
       <button class="btn ghost danger">Delete</button>
     </form>
-    <a class="btn ghost" href="/tasks/{{ t.id }}">Task view</a>
   </div>
 </details>
 
@@ -175,9 +173,9 @@
   </form>
   {% endif %}
   {% else %}
-  <form method="post" action="/tasks/{{ t.id }}/status">
+  <form method="post" action="/quests/{{ t.id }}/status">
     <input type="hidden" name="next" value="{{ here }}">
-    <button class="btn" name="status" value="todo">Reopen quest</button>
+    <button class="btn" name="op" value="reopen">Reopen quest</button>
   </form>
   {% endif %}
 </div>

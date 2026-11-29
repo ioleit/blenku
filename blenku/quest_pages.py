@@ -12,7 +12,13 @@ from starlette.routing import Route
 
 from . import quests, store
 from .store import Graph, StoreError
-from .web import RECENT, _opt_int, _path_int, _sorted_for_picking, action, back, page, render
+from .web import RECENT, _opt_int, _path_int, action, back, page, render
+
+
+def _quest_options(g: Graph, exclude: set[int] = frozenset()) -> list[store.Task]:
+    """Open quests to pick as a requirement, playable ones first."""
+    cands = [t for t in g.tasks.values() if t.parent_id is None and t.is_open and t.id not in exclude]
+    return sorted(cands, key=lambda t: (t.blocked, t.title.lower()))
 
 
 def _quest_id(g: Graph, task_id: int) -> int:
@@ -33,21 +39,16 @@ async def quest_new(request: Request, conn):
     g = Graph.load(conn)
     arc = request.query_params.get("arc", "side")
     return render(request, "quest_new.html", arc=arc if arc in store.ARCS else "side",
-                  options=_sorted_for_picking(g))
+                  options=_quest_options(g))
 
 
 @action("/quests/new")
 async def quest_create(request, conn, form):
-    now = request.app.state.now()
-    tid = store.create_task(conn, form.get("title", ""), now=now, arc=form.get("arc", "side"),
-                            notes=form.get("notes", ""))
-    if (form.get("objectives") or "").strip():
-        store.bulk_add(conn, form["objectives"], now=now, parent_id=tid)
     requires = _opt_int(form.get("requires"))
-    if requires is not None:
-        store.add_blocker(conn, requires, tid, now=now)
-    if form.get("track") == "1":
-        store.track(conn, tid, now=now)
+    tid = quests.start_quest(
+        conn, request.app.state.now(), form.get("title", ""), kind=form.get("arc", "side"),
+        notes=form.get("notes", ""), objectives=(form.get("objectives") or "").splitlines(),
+        requires=[requires] if requires is not None else [], track=form.get("track") == "1")
     return RedirectResponse(f"/quests/{tid}", status_code=303)
 
 
@@ -60,21 +61,21 @@ async def quest_detail(request: Request, conn):
     if qid != tid:
         return RedirectResponse(f"/quests/{qid}", status_code=303)
     q = quests.quest(g, t, store.latest_updates(conn).get(tid), request.app.state.now())
-    excluded = {tid, *g.descendants(tid), *t.blocked_by}
+    excluded = {tid, *t.blocked_by}
     return render(
         request, "quest.html", q=q, t=t, g=g, journal=quests.journal(conn, g, t),
         requires=[g.tasks[b] for b in t.blocked_by],
         inherited=[g.tasks[b] for b in t.inherited_blockers],
         unlocks=[g.tasks[d] for d in t.blocks],
-        options=_sorted_for_picking(g, excluded),
+        options=_quest_options(g, excluded),
     )
 
 
 @action()
 async def quest_edit(request, conn, form):
     tid = _path_int(request)
-    store.update_task(conn, tid, now=request.app.state.now(), title=form.get("title"),
-                      notes=form.get("notes"), arc=form.get("arc") or None)
+    quests.edit_quest(conn, request.app.state.now(), tid, title=form.get("title"),
+                      notes=form.get("notes"), kind=form.get("arc") or None)
     return back(form, f"/quests/{tid}", flash="Saved")
 
 
@@ -91,15 +92,15 @@ async def update_form(request: Request, conn):
 @action()
 async def update_create(request, conn, form):
     tid = _path_int(request)
-    store.add_update(conn, tid, form.get("text", ""), now=request.app.state.now(),
-                     move=form.get("move", "note"))
+    quests.log_update(conn, request.app.state.now(), tid, form.get("text", ""),
+                      form.get("move", "note"))
     return back(form, f"/quests/{tid}")
 
 
 @action()
 async def update_delete(request, conn, form):
     tid = _path_int(request)
-    store.delete_update(conn, tid, _path_int(request, "update_id"))
+    quests.delete_update(conn, tid, _path_int(request, "update_id"))
     return back(form, f"/quests/{tid}", flash="Update deleted")
 
 
@@ -107,16 +108,10 @@ async def update_delete(request, conn, form):
 async def quest_advance(request, conn, form):
     """Finish the current objective; with none left, finish the quest."""
     tid = _path_int(request)
-    now = request.app.state.now()
     g = Graph.load(conn)
-    t = g.get(tid)
-    current = next((g.tasks[c] for c in t.children if g.tasks[c].is_open), None)
-    if current is not None:
-        store.update_task(conn, current.id, now=now, status="done")
+    current = next((g.tasks[c] for c in g.get(tid).children if g.tasks[c].is_open), None)
+    if quests.advance(conn, request.app.state.now(), tid) == "objective":
         return back(form, f"/quests/{tid}", flash=f"Objective done: {current.title}")
-    if t.blocked:
-        raise StoreError("this quest is still locked")
-    store.update_task(conn, tid, now=now, status="done")
     return RedirectResponse(f"/quests/{tid}/complete", status_code=303)
 
 
@@ -134,19 +129,53 @@ async def quest_complete(request: Request, conn):
 @action()
 async def quest_track(request, conn, form):
     tid = _path_int(request)
-    if form.get("op") == "untrack":
-        store.untrack(conn, tid)
-    else:
-        store.track(conn, tid, now=request.app.state.now())
+    quests.track_quest(conn, request.app.state.now(), None if form.get("op") == "untrack" else tid)
     return back(form, f"/quests/{tid}")
 
 
 @action()
 async def quest_delete(request, conn, form):
-    tid = _path_int(request)
-    title = Graph.load(conn).get(tid).title
-    store.delete_task(conn, tid)
+    title = quests.delete_quest(conn, _path_int(request))
     return back({"next": "/"}, "/", flash=f"Deleted “{title}”")
+
+
+@action()
+async def quest_status(request, conn, form):
+    """Drop or reopen a quest."""
+    tid = _path_int(request)
+    op = {"drop": quests.drop_quest, "reopen": quests.reopen_quest}.get(form.get("op", ""))
+    if op is None:
+        raise StoreError("unknown operation")
+    op(conn, request.app.state.now(), tid)
+    return back(form, f"/quests/{tid}")
+
+
+@action()
+async def objective_add(request, conn, form):
+    tid = _path_int(request)
+    quests.add_objective(conn, request.app.state.now(), tid, form.get("title", ""))
+    return back(form, f"/quests/{tid}")
+
+
+@action()
+async def objective_set(request, conn, form):
+    tid = _path_int(request)
+    quests.set_objective(conn, request.app.state.now(), tid, _path_int(request, "objective_id"),
+                         form.get("state", ""))
+    return back(form, f"/quests/{tid}")
+
+
+@action()
+async def requirement(request, conn, form):
+    tid = _path_int(request)
+    other = _opt_int(form.get("required_id"))
+    if other is None:
+        raise StoreError("pick a quest first")
+    if form.get("op") == "remove":
+        quests.remove_requirement(conn, request.app.state.now(), tid, other)
+    else:
+        quests.add_requirement(conn, request.app.state.now(), tid, other)
+    return back(form, f"/quests/{tid}")
 
 
 routes = [
@@ -158,6 +187,10 @@ routes = [
     Route("/quests/{id}/update", update_form, methods=["GET"]),
     Route("/quests/{id}/updates", update_create, methods=["POST"]),
     Route("/quests/{id}/updates/{update_id}/delete", update_delete, methods=["POST"]),
+    Route("/quests/{id}/status", quest_status, methods=["POST"]),
+    Route("/quests/{id}/objectives", objective_add, methods=["POST"]),
+    Route("/quests/{id}/objectives/{objective_id}", objective_set, methods=["POST"]),
+    Route("/quests/{id}/requirements", requirement, methods=["POST"]),
     Route("/quests/{id}/advance", quest_advance, methods=["POST"]),
     Route("/quests/{id}/complete", quest_complete, methods=["GET"]),
     Route("/quests/{id}/track", quest_track, methods=["POST"]),
